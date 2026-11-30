@@ -77,8 +77,13 @@ final class CmsContentValidation
         if ($state === CmsPublicationState::Published && trim($input->getTitle()) === '') {
             $errors['title'] = $prefix . '.validation.title_required';
         }
-        foreach (['title' => $input->getTitle(), 'page_title' => $input->getPageTitle(), 'meta_description' => $input->getMetaDescription()] as $field => $value) {
-            if ($value !== null && mb_strlen($value) > ($field === 'meta_description' ? 255 : 180)) {
+        foreach ([
+            'title' => [$input->getTitle(), 180],
+            'page_title' => [$input->getPageTitle(), 180],
+            'meta_description' => [$input->getMetaDescription(), 255],
+            'keywords' => [$input->getKeywords(), 180],
+        ] as $field => [$value, $maximumLength]) {
+            if ($value !== null && mb_strlen($value) > $maximumLength) {
                 $errors[$field] = $prefix . '.validation.' . $field . '_max_length';
             }
         }

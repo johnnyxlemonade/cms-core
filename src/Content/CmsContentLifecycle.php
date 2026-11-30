@@ -33,7 +33,7 @@ use RuntimeException;
  */
 final readonly class CmsContentLifecycle
 {
-    private const MAXIMUM_SAVE_ATTEMPTS = 3;
+    private const int MAXIMUM_SAVE_ATTEMPTS = 3;
 
     /**
      * Receives tables, domain mapping, routes and transactional runtime
@@ -132,6 +132,7 @@ final readonly class CmsContentLifecycle
                         'title' => $input->getTitle(),
                         'page_title' => $input->getPageTitle(),
                         'meta_description' => $input->getMetaDescription(),
+                        'keywords' => $input->getKeywords(),
                     ];
                     if ($this->definition->hasBodyColumns()) {
                         $content['summary'] = $input->getSummary();

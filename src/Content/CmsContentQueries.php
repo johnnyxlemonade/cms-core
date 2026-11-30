@@ -22,8 +22,8 @@ use Lemonade\Framework\Database\QueryBuilder;
  */
 final readonly class CmsContentQueries
 {
-    public const ROOT_COLUMNS = ['id', 'created_by', 'updated_by', 'deleted_by', 'owner_id', 'created_at', 'updated_at', 'deleted_at'];
-    public const LOCALIZED_COLUMNS = ['id', 'locale', 'title', 'page_title', 'summary', 'content', 'meta_description', 'publication_state', 'published_at'];
+    public const array ROOT_COLUMNS = ['id', 'created_by', 'updated_by', 'deleted_by', 'owner_id', 'created_at', 'updated_at', 'deleted_at'];
+    public const array LOCALIZED_COLUMNS = ['id', 'locale', 'title', 'page_title', 'summary', 'content', 'meta_description', 'keywords', 'publication_state', 'published_at'];
 
     /**
      * Receives the database and registered content definition

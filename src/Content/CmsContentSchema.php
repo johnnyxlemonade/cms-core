@@ -69,6 +69,7 @@ final class CmsContentSchema
             $table->longText('content')->nullable();
         }
         $table->string('meta_description', 255)->nullable();
+        $table->string('keywords', 180)->nullable();
         $table->tinyInteger('publication_state')->unsigned()->default(CmsPublicationState::New->value);
         $table->datetime('published_at')->nullable();
         $table->timestamps();

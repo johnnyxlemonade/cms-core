@@ -22,7 +22,7 @@ use Lemonade\Cms\CmsPublicationState;
  */
 final readonly class CmsContentInput
 {
-    public const DISPLAY_DEFAULTS = [
+    public const array DISPLAY_DEFAULTS = [
         'recommended' => 0,
         'show_author' => 1,
         'sharing_enabled' => 1,
@@ -44,6 +44,7 @@ final readonly class CmsContentInput
         private ?string $summary,
         private ?string $content,
         private ?string $metaDescription,
+        private ?string $keywords,
         private mixed $tags,
         private bool $hasPublication,
         private mixed $publicationState,
@@ -106,6 +107,14 @@ final readonly class CmsContentInput
     }
 
     /**
+     * Returns submitted SEO keywords
+     */
+    public function getKeywords(): ?string
+    {
+        return $this->keywords;
+    }
+
+    /**
      * Returns submitted tag input
      */
     public function getTags(): mixed
@@ -154,7 +163,7 @@ final readonly class CmsContentInput
      */
     public static function fromEditor(array $data): self
     {
-        $text = CmsContentValidation::texts($data, ['locale', 'title', 'page_title', 'summary', 'content', 'meta_description', 'published_at']);
+        $text = CmsContentValidation::texts($data, ['locale', 'title', 'page_title', 'summary', 'content', 'meta_description', 'keywords', 'published_at']);
         $errors = [];
         $state = $data['publication_state'] ?? null;
         if ($state !== null && !in_array($state, [
@@ -187,6 +196,7 @@ final readonly class CmsContentInput
             summary: $text['summary'],
             content: $text['content'],
             metaDescription: $text['meta_description'],
+            keywords: $text['keywords'],
             tags: $tags,
             hasPublication: $state !== null,
             publicationState: $state,
