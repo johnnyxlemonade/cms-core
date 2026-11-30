@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace Lemonade\Cms\Content;
 
 use Lemonade\Cms\CmsPublicationState;
+use Lemonade\Cms\Routing\Cms\PublicCmsUrlBuilder;
+use Lemonade\Cms\Routing\Locale\PublicLocaleResolution;
 use Lemonade\Framework\Database\Database;
 use Lemonade\Framework\Database\QueryBuilder;
 
@@ -61,5 +63,33 @@ final class PublishedContentScope
         }
 
         return $locale === null ? $query : $query->where('translation.locale', $locale);
+    }
+
+    /**
+     * Returns canonical URLs of visible translations in enabled language order
+     *
+     * @return array<string,string>
+     */
+    public static function languageAlternatives(
+        Database $database,
+        CmsContentDefinition $definition,
+        int $id,
+        PublicLocaleResolution $locale,
+        PublicCmsUrlBuilder $urls,
+    ): array {
+        $rows = self::query($database, $definition)
+            ->select(['translation.locale', 'route.path'])
+            ->where('article.id', $id)
+            ->orderBy('language.sort_order', 'ASC')
+            ->orderBy('language.code', 'ASC')
+            ->getArray();
+
+        $alternatives = [];
+        foreach ($rows as $row) {
+            $language = (string) $row['locale'];
+            $alternatives[$language] = $urls->build($locale, $language, (string) $row['path']);
+        }
+
+        return $alternatives;
     }
 }

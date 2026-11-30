@@ -19,6 +19,8 @@ namespace Lemonade\Cms\Content;
  */
 final readonly class PublishedPresentation
 {
+    private const int WORDS_PER_MINUTE = 200;
+
     public function __construct(
         private bool $recommended,
         private bool $showAuthor,
@@ -57,6 +59,21 @@ final readonly class PublishedPresentation
     public function isReadingTimeShown(): bool
     {
         return $this->showReadingTime;
+    }
+
+    /**
+     * Estimates reading time for the displayed HTML, or returns null when hidden or empty
+     */
+    public function readingTimeInMinutes(string $contentHtml): ?int
+    {
+        if (!$this->showReadingTime) {
+            return null;
+        }
+
+        $text = html_entity_decode(strip_tags(str_replace('<', ' <', $contentHtml)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $words = preg_match_all('/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/u', $text);
+
+        return $words > 0 ? (int) ceil($words / self::WORDS_PER_MINUTE) : null;
     }
 
     public function areTagsShown(): bool

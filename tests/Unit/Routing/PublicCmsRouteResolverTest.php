@@ -18,6 +18,7 @@ use Lemonade\Cms\Routing\Cms\CmsRoute;
 use Lemonade\Cms\Routing\Cms\CmsRouteRepositoryInterface;
 use Lemonade\Cms\Routing\Cms\PublicCmsRouteHandlerInterface;
 use Lemonade\Cms\Routing\Cms\PublicCmsRouteHandlerRegistry;
+use Lemonade\Cms\Routing\Cms\PublicCmsRouteRegistrar;
 use Lemonade\Cms\Routing\Cms\PublicCmsRouteResolver;
 use Lemonade\Cms\Routing\Locale\PublicLocaleRegistryInterface;
 use Lemonade\Cms\Routing\Locale\PublicLocaleResolution;
@@ -28,6 +29,8 @@ use Lemonade\Framework\Container\Container;
 use Lemonade\Framework\Container\ContainerInterface;
 use Lemonade\Framework\Container\ScopeKind;
 use Lemonade\Framework\Http\Exception\NotFoundHttpException;
+use Lemonade\Framework\Routing\ControllerAction;
+use Lemonade\Framework\Routing\Router;
 use Lemonade\Framework\View\ViewRendererInterface;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\ServerRequest;
@@ -116,6 +119,33 @@ final class PublicCmsRouteResolverTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame([42, 'cs', 'cs', 'x'], $handler->received);
+    }
+
+    public function testCurrentRouteAndDispatchShareTheCanonicalLookup(): void
+    {
+        $route = new CmsRoute(1, 'news', 42, 'en', 'article');
+        $routes = new FakeRoutes([$route]);
+        $router = new Router();
+        (new PublicCmsRouteRegistrar())->registerRoutes($router);
+        $handlers = new PublicCmsRouteHandlerRegistry();
+        $handlers->register('news', new FakeHandler());
+        $resolver = $this->resolver('/en/article', routes: $routes, handlers: $handlers, router: $router);
+
+        self::assertSame($route, $resolver->currentRoute());
+        self::assertSame(200, $resolver->resolve()->getStatusCode());
+        self::assertSame($route, $resolver->currentRoute());
+        self::assertSame(1, $routes->lookups);
+    }
+
+    public function testConcreteRouteWinsEvenWhenACmsPathExists(): void
+    {
+        $routes = new FakeRoutes([new CmsRoute(1, 'news', 42, 'cs', 'archive')]);
+        $router = new Router();
+        $router->getNamed('archive', '/archive', ControllerAction::for(FakeHandler::class, 'handle'));
+        (new PublicCmsRouteRegistrar())->registerRoutes($router);
+
+        self::assertNull($this->resolver('/archive', routes: $routes, router: $router)->currentRoute());
+        self::assertSame(0, $routes->lookups);
     }
 
     /**
@@ -216,6 +246,7 @@ final class PublicCmsRouteResolverTest extends TestCase
         ?CmsRouteRepositoryInterface $routes = null,
         ?PublicModuleStateResolverInterface $modules = null,
         ?PublicCmsRouteHandlerRegistry $handlers = null,
+        ?Router $router = null,
     ): PublicCmsRouteResolver {
         return new PublicCmsRouteResolver(
             $this->localeResolver($path)->resolve(),
@@ -226,6 +257,7 @@ final class PublicCmsRouteResolverTest extends TestCase
             new FakeViews(),
             new ServerRequest('GET', $path),
             new Container(),
+            $router,
         );
     }
 }
@@ -254,6 +286,8 @@ final class FakeLocaleRegistry implements PublicLocaleRegistryInterface
  */
 final class FakeRoutes implements CmsRouteRepositoryInterface
 {
+    public int $lookups = 0;
+
     /**
      * Routes indexed by locale and canonical path
      *
@@ -275,6 +309,8 @@ final class FakeRoutes implements CmsRouteRepositoryInterface
 
     public function find(string $locale, string $path): ?CmsRoute
     {
+        $this->lookups++;
+
         return $this->routes[$locale . ':' . $path] ?? null;
     }
 }
