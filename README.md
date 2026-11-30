@@ -56,6 +56,12 @@ $pathPrefix = $definition->routePrefix('cs');
   `CmsRoot` and `CmsLocalized` attributes.
 - [PublishedContentScope](src/Content/PublishedContentScope.php) supplies the
   shared publication query and canonical language alternatives for routed content.
+- [PublishedContentInterface](src/Content/PublishedContentInterface.php) gives
+  host renderers one contract for identity, title, locale, canonical URL and SEO
+  across CMS Page, Content Types, News, Auction and Rental.
+- [PublishedPresentation](src/Content/PublishedPresentation.php) exposes
+  editorial display settings and calculates reading time for Content Types,
+  News, Auction and Rental. Host views choose how to render those values.
 - [CmsContentValueWriter](src/Content/CmsContentValueWriter.php) lets a module
   validate and save its own field values in the existing lifecycle transaction.
 
