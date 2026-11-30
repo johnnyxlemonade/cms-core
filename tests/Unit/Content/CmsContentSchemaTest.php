@@ -64,6 +64,7 @@ final class CmsContentSchemaTest extends TestCase
         self::assertStringContainsString('`keywords` VARCHAR(180) NULL', $statements[1]);
         self::assertStringContainsString('`publication_state`', $statements[1]);
         self::assertStringContainsString('UNIQUE KEY `uq_cms_example_translation_locale` (`item_id`, `locale`)', $statements[1]);
+        self::assertStringContainsString('CONSTRAINT `fk_cms_example_translation_item` FOREIGN KEY (`item_id`)', $statements[1]);
         self::assertStringContainsString('UNIQUE KEY `uq_cms_example_translation_tag_name` (`translation_id`, `name`)', $statements[2]);
     }
 

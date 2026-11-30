@@ -59,6 +59,10 @@ final class CmsContentSchema
      */
     public static function translation(TableBlueprint $table, string $rootTable, string $rootForeignKey, bool $hasBodyColumns = true): void
     {
+        $rootReference = str_ends_with($rootForeignKey, '_id')
+            ? substr($rootForeignKey, 0, -3)
+            : $rootForeignKey;
+
         $table->id();
         $table->unsignedBigInteger($rootForeignKey);
         $table->string('locale', 10);
@@ -76,7 +80,7 @@ final class CmsContentSchema
         $table->unique([$rootForeignKey, 'locale'], 'uq_' . $rootTable . '_translation_locale');
         $table->index(['locale', 'title'], 'idx_' . $rootTable . '_translation_title');
         $table->index(['publication_state', 'published_at'], 'idx_' . $rootTable . '_translation_visibility');
-        $table->foreign($rootForeignKey, 'fk_' . $rootTable . '_translation_article')
+        $table->foreign($rootForeignKey, 'fk_' . $rootTable . '_translation_' . $rootReference)
             ->references('id')->on($rootTable)->cascadeOnDelete()->restrictOnUpdate();
         $table->foreign('locale', 'fk_' . $rootTable . '_translation_locale')
             ->references('code')->on('system_language')->restrictOnDelete()->restrictOnUpdate();
