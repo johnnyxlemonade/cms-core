@@ -53,6 +53,7 @@ final class CmsPublicationChangeTest extends TestCase
         yield 'transport null retains publication' => [true, null, '', 2, '2026-10-01 10:00:00', [CmsPublicationState::Published, '2026-10-01 10:00:00', false]];
         yield 'scheduled' => [true, 2, '2027-03-01T10:30', 1, null, [CmsPublicationState::Published, '2027-03-01 10:30:00', true]];
         yield 'same date' => [true, 2, '2027-03-01T10:30', 2, '2027-03-01 10:30:00', [CmsPublicationState::Published, '2027-03-01 10:30:00', false]];
+        yield 'unchanged editor minute preserves stored seconds' => [true, 2, '2027-03-01T10:30', 2, '2027-03-01 10:30:45', [CmsPublicationState::Published, '2027-03-01 10:30:45', false]];
         yield 'retained date' => [true, 2, '', 2, '2027-03-01 10:30:00', [CmsPublicationState::Published, '2027-03-01 10:30:00', false]];
         yield 'unpublish' => [true, 1, '', 2, '2027-03-01 10:30:00', [CmsPublicationState::Draft, null, true]];
         yield 'draft no op' => [true, 1, '', 1, null, [CmsPublicationState::Draft, null, false]];

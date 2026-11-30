@@ -84,6 +84,12 @@ final class CmsPublicationChange
                     throw new InvalidArgumentException('Invalid publication date.');
                 }
                 $resolvedPublishedAt = $datetime->format('Y-m-d H:i:s');
+                if ($currentPublicationState === CmsPublicationState::Published
+                    && $normalizedCurrentPublishedAt !== null
+                    && str_starts_with($normalizedCurrentPublishedAt, $datetime->format('Y-m-d H:i:'))
+                ) {
+                    $resolvedPublishedAt = $normalizedCurrentPublishedAt;
+                }
             }
         }
 
