@@ -18,12 +18,12 @@ renders the responses.
 ## Requirements
 
 - PHP 8.3 or newer, tested on PHP 8.3–8.6.
-- Lemonade Framework (`dev-main`).
+- Lemonade Framework `^1.0`.
 
 ## Installation
 
 ```bash
-composer require johnnyxlemonade/cms-core:dev-main
+composer require johnnyxlemonade/cms-core:^1.0
 ```
 
 Register [CmsCoreServiceProvider](src/CmsCoreServiceProvider.php) and bind
@@ -58,10 +58,10 @@ $pathPrefix = $definition->routePrefix('cs');
   shared publication query and canonical language alternatives for routed content.
 - [PublishedContentInterface](src/Content/PublishedContentInterface.php) gives
   host renderers one contract for identity, title, locale, canonical URL and SEO
-  across CMS Page, Content Types, News, Auction and Rental.
+  across CMS Page, Content Types and News.
 - [PublishedPresentation](src/Content/PublishedPresentation.php) exposes
-  editorial display settings and calculates reading time for Content Types,
-  News, Auction and Rental. Host views choose how to render those values.
+  editorial display settings and calculates reading time for Content Types and
+  News. Host views choose how to render those values.
 - [CmsContentValueWriter](src/Content/CmsContentValueWriter.php) lets a module
   validate and save its own field values in the existing lifecycle transaction.
 
