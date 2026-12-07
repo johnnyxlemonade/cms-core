@@ -52,6 +52,19 @@ final readonly class CmsRouteRepository implements CmsRouteRepositoryInterface
     }
 
     /**
+     * Finds an active canonical route owned by a target in one locale
+     */
+    public function findActiveForTarget(string $moduleCode, int $entityId, string $locale): ?CmsRoute
+    {
+        $rows = $this->database->select(
+            'SELECT id, module_code, entity_id, locale, path FROM cms_route WHERE module_code = ? AND entity_id = ? AND locale = ? AND deleted_at IS NULL',
+            [$moduleCode, $entityId, $locale],
+        );
+
+        return $this->route($rows[0] ?? null);
+    }
+
+    /**
      * Loads all locale routes including reserved deleted paths
      *
      * @return list<CmsRoute>

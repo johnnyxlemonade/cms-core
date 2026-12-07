@@ -71,14 +71,18 @@ final class CmsContentValidation
      *
      * @return array<string,string>
      */
-    public static function content(CmsContentInput $input, CmsPublicationState $state, string $prefix): array
-    {
+    public static function content(
+        CmsContentInput $input,
+        CmsPublicationState $state,
+        string $prefix,
+        int $titleMaximumLength = 180,
+    ): array {
         $errors = [];
         if ($state === CmsPublicationState::Published && trim($input->getTitle()) === '') {
             $errors['title'] = $prefix . '.validation.title_required';
         }
         foreach ([
-            'title' => [$input->getTitle(), 180],
+            'title' => [$input->getTitle(), $titleMaximumLength],
             'page_title' => [$input->getPageTitle(), 180],
             'meta_description' => [$input->getMetaDescription(), 255],
             'keywords' => [$input->getKeywords(), 180],

@@ -41,6 +41,8 @@ final readonly class CmsContentDefinition
         private array $rootScope = [],
         private array $routePrefixes = [],
         private bool $hasBodyColumns = true,
+        private bool $canonicalUrlEnabled = true,
+        private int $titleMaximumLength = 180,
     ) {
         foreach ([$entityType, $rootTable, $translationTable, $translationForeignKey, $tagTable, $translationUniqueConstraint, $validationPrefix] as $identifier) {
             if (preg_match('/^[a-z][a-z0-9_]*$/D', $identifier) !== 1) {
@@ -62,6 +64,9 @@ final readonly class CmsContentDefinition
             ) {
                 throw new InvalidArgumentException('Invalid CMS route prefix.');
             }
+        }
+        if ($titleMaximumLength < 1) {
+            throw new InvalidArgumentException('CMS title maximum length must be positive.');
         }
     }
 
@@ -163,5 +168,21 @@ final readonly class CmsContentDefinition
     public function routePrefix(string $locale): string
     {
         return $this->routePrefixes[$locale] ?? '';
+    }
+
+    /**
+     * Reports whether the module creates and changes canonical URLs
+     */
+    public function isCanonicalUrlEnabled(): bool
+    {
+        return $this->canonicalUrlEnabled;
+    }
+
+    /**
+     * Returns the maximum localized content title length
+     */
+    public function getTitleMaximumLength(): int
+    {
+        return $this->titleMaximumLength;
     }
 }

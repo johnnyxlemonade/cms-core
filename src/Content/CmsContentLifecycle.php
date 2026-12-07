@@ -48,6 +48,7 @@ final readonly class CmsContentLifecycle
         private Slugger $slugger,
         private CmsContentRuntime $runtime,
         private ?CmsContentValueWriter $valueWriter = null,
+        private ?CmsCanonicalRouteBaseProvider $routeBaseProvider = null,
     ) {}
 
     /**
@@ -107,12 +108,28 @@ final readonly class CmsContentLifecycle
                         $field = str_contains($exception->getMessage(), 'date') ? 'published_at' : 'publication_state';
                         throw new CmsContentValidationException([$field => $this->validation('publication_invalid')]);
                     }
-                    CmsContentValidation::assert(CmsContentValidation::content($input, $publicationState, $this->definition->getValidationPrefix()));
+                    CmsContentValidation::assert(CmsContentValidation::content(
+                        input: $input,
+                        state: $publicationState,
+                        prefix: $this->definition->getValidationPrefix(),
+                        titleMaximumLength: $this->definition->getTitleMaximumLength(),
+                    ));
+                    $valuesChanged = $this->valueWriter?->prepare($id, $input->getLocale(), $publicationState, $domain) === true;
+                    $canonicalUrlEnabled = $this->definition->isCanonicalUrlEnabled();
                     $hasRoute = $this->routes->hasReservation($this->definition->getModuleCode(), $id, $input->getLocale());
-                    $slug = $hasRoute || $input->getTitle() === ''
+                    $routeBasePath = $this->definition->routePrefix($input->getLocale());
+                    $routeBaseAvailable = true;
+                    if (!$hasRoute && $this->routeBaseProvider !== null) {
+                        $routeBasePath = $this->routeBaseProvider->getPreparedPath();
+                        $routeBaseAvailable = $routeBasePath !== null;
+                    }
+                    $slug = !$canonicalUrlEnabled || $hasRoute || !$routeBaseAvailable || $input->getTitle() === ''
                         ? null
                         : $this->slugger->slug($input->getTitle(), 180, $input->getLocale());
-                    if ($slug === '' || ($publicationState === CmsPublicationState::Published && !$hasRoute && $slug === null)) {
+                    if ($canonicalUrlEnabled && !$hasRoute && !$routeBaseAvailable && $publicationState === CmsPublicationState::Published) {
+                        throw new CmsContentValidationException(['_form' => $this->validation('canonical_route_base_missing')]);
+                    }
+                    if ($canonicalUrlEnabled && ($slug === '' || ($publicationState === CmsPublicationState::Published && !$hasRoute && $slug === null))) {
                         throw new CmsContentValidationException(['title' => 'admin.url_segment.invalid']);
                     }
                     try {
@@ -146,7 +163,6 @@ final readonly class CmsContentLifecycle
                             }
                         }
                     }
-                    $valuesChanged = $this->valueWriter?->prepare($id, $input->getLocale(), $publicationState, $domain) === true;
                     if ($valuesChanged) {
                         $translationChanged = true;
                     }
@@ -161,14 +177,23 @@ final readonly class CmsContentLifecycle
                     }
                     if ($translationChanged) {
                         if ($slug !== null) {
-                            $this->routes->reserveAutomatic(
-                                moduleCode: $this->definition->getModuleCode(),
-                                entityId: $id,
-                                locale: $input->getLocale(),
-                                baseSlug: $slug,
-                                maximumSlugLength: 180,
-                                pathPrefix: $this->definition->routePrefix($input->getLocale()),
-                            );
+                            try {
+                                $this->routes->reserveAutomatic(
+                                    moduleCode: $this->definition->getModuleCode(),
+                                    entityId: $id,
+                                    locale: $input->getLocale(),
+                                    baseSlug: $slug,
+                                    maximumSlugLength: 180,
+                                    pathPrefix: $routeBasePath ?? '',
+                                );
+                            } catch (CmsRouteValidationException $exception) {
+                                if ($this->routeBaseProvider === null) {
+                                    throw $exception;
+                                }
+                                throw new CmsContentValidationException([
+                                    '_form' => $this->validation('canonical_route_base_invalid'),
+                                ]);
+                            }
                         }
                         $translationId = $this->model->saveTranslation(
                             $id,
@@ -200,9 +225,12 @@ final readonly class CmsContentLifecycle
                 return;
             } catch (DatabaseException $exception) {
                 $message = strtolower($exception->getMessage());
-                if ($attempt === self::MAXIMUM_SAVE_ATTEMPTS || (!str_contains($message, 'uq_cms_route_locale_path')
-                    && !str_contains($message, 'uq_cms_route_target')
-                    && !str_contains($message, $this->definition->getTranslationUniqueConstraint()))) {
+                $retryable = str_contains($message, 'uq_cms_route_locale_path')
+                    || str_contains($message, 'uq_cms_route_target')
+                    || str_contains($message, $this->definition->getTranslationUniqueConstraint())
+                    || str_contains($message, 'deadlock')
+                    || str_contains($message, '40001');
+                if ($attempt === self::MAXIMUM_SAVE_ATTEMPTS || !$retryable) {
                     throw $exception;
                 }
             }
@@ -214,6 +242,10 @@ final readonly class CmsContentLifecycle
      */
     public function changeUrlSegment(int $actorUserId, int $id, string $locale, string $segment): string
     {
+        if (!$this->definition->isCanonicalUrlEnabled()) {
+            throw new DomainException('admin.url_segment.disabled');
+        }
+
         $normalizedLocale = strtolower(trim($locale));
         $normalizedSegment = $this->slugger->slug($segment, 180, $normalizedLocale);
         if ($normalizedSegment === '') {
@@ -235,7 +267,7 @@ final readonly class CmsContentLifecycle
             }
             try {
                 $pathPrefix = $currentPath === null
-                    ? $this->definition->routePrefix($normalizedLocale)
+                    ? $this->initialRouteBasePath($id, $normalizedLocale)
                     : $this->pathPrefix($currentPath);
                 $path = $pathPrefix === '' ? $normalizedSegment : $pathPrefix . '/' . $normalizedSegment;
                 $this->routes->reserveExplicit($this->definition->getModuleCode(), $id, $normalizedLocale, $path);
@@ -251,6 +283,19 @@ final readonly class CmsContentLifecycle
 
             return $normalizedSegment;
         });
+    }
+
+    /**
+     * Returns the configured static base or requires a stored dynamic base
+     */
+    private function initialRouteBasePath(int $id, string $locale): string
+    {
+        if ($this->routeBaseProvider === null) {
+            return $this->definition->routePrefix($locale);
+        }
+
+        return $this->routeBaseProvider->findStoredPath($id, $locale)
+            ?? throw new DomainException($this->validation('canonical_route_base_missing'));
     }
 
     /**

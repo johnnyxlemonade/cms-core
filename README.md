@@ -49,7 +49,15 @@ $moduleCode = $definition->getModuleCode();
 $rootTable = $definition->getRootTable();
 $hasBody = $definition->hasBodyColumns();
 $pathPrefix = $definition->routePrefix('cs');
+$canonicalUrlEnabled = $definition->isCanonicalUrlEnabled();
+$titleMaximumLength = $definition->getTitleMaximumLength();
 ```
+
+Set `canonicalUrlEnabled: false` for content that must remain publishable without
+creating new canonical routes. Existing route reservations remain untouched and
+the shared lifecycle rejects explicit URL changes while the capability is off.
+Modules can override the default 180-character localized title limit with
+`titleMaximumLength` when their owned translation schema supports it.
 
 - [CmsContentReadModel](src/Content/CmsContentReadModel.php) supplies editor reads,
   owner lookup, translations and tag suggestions. Domain columns come from
@@ -64,6 +72,9 @@ $pathPrefix = $definition->routePrefix('cs');
   News. Host views choose how to render those values.
 - [CmsContentValueWriter](src/Content/CmsContentValueWriter.php) lets a module
   validate and save its own field values in the existing lifecycle transaction.
+- [CmsCanonicalRouteBaseProvider](src/Content/CmsCanonicalRouteBaseProvider.php)
+  optionally supplies that lifecycle with a prepared or stored dynamic base path.
+  CMS Core still owns path validation, reservation and collision handling.
 
 ## Development
 

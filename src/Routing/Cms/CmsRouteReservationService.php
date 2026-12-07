@@ -52,6 +52,14 @@ final readonly class CmsRouteReservationService
     }
 
     /**
+     * Returns an active canonical path for a target in one locale
+     */
+    public function activeReservationPath(string $moduleCode, int $entityId, string $locale): ?string
+    {
+        return $this->routes->findActiveForTarget($moduleCode, $entityId, $locale)?->getPath();
+    }
+
+    /**
      * Reserves an available path with bounded retries on concurrent writes
      */
     public function reserveAutomatic(
