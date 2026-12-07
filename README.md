@@ -23,7 +23,7 @@ renders the responses.
 ## Installation
 
 ```bash
-composer require johnnyxlemonade/cms-core:^1.0
+composer require johnnyxlemonade/cms-core:^1.1
 ```
 
 Register [CmsCoreServiceProvider](src/CmsCoreServiceProvider.php) and bind
