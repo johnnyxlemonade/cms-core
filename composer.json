@@ -1,6 +1,6 @@
 {
   "name": "johnnyxlemonade/cms-core",
-  "description": "Reusable public CMS route runtime for Lemonade.",
+  "description": "Shared content lifecycle, canonical URLs and locale-aware public routing for Lemonade CMS modules.",
   "type": "library",
   "license": "Apache-2.0",
   "authors": [
