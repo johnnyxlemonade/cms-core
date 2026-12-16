@@ -18,12 +18,12 @@ renders the responses.
 ## Requirements
 
 - PHP 8.3 or newer, tested on PHP 8.3–8.6.
-- Lemonade Framework `^1.0`.
+- Lemonade Framework `^2.0`.
 
 ## Installation
 
 ```bash
-composer require johnnyxlemonade/cms-core:^1.1
+composer require johnnyxlemonade/cms-core:^2.0
 ```
 
 Register [CmsCoreServiceProvider](src/CmsCoreServiceProvider.php) and bind
